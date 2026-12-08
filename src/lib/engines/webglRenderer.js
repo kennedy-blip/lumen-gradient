@@ -28,9 +28,11 @@ function compile(gl,type,source) {
 }
 function link(gl,vertex,fragment) {
   const program=gl.createProgram();
-  gl.attachShader(program,compile(gl,gl.VERTEX_SHADER,vertex));
-  gl.attachShader(program,compile(gl,gl.FRAGMENT_SHADER,fragment));
+  const vertexShader=compile(gl,gl.VERTEX_SHADER,vertex),fragmentShader=compile(gl,gl.FRAGMENT_SHADER,fragment);
+  gl.attachShader(program,vertexShader);
+  gl.attachShader(program,fragmentShader);
   gl.linkProgram(program);
+  gl.deleteShader(vertexShader);gl.deleteShader(fragmentShader);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program)||'Shader link failed');
   return program;
 }
@@ -47,7 +49,7 @@ export function createWebGLRenderer(canvas) {
   if(!gl)return {supported:false,reason:'WebGL2 is unavailable'};
   const floatColor=Boolean(gl.getExtension('EXT_color_buffer_float'));
   const gradeProgram=link(gl,vertexSource,fragmentSource);
-  const copyProgram=link(gl,vertexSource,copyFragment);
+  const vao=gl.createVertexArray();
   const sourceTexture=gl.createTexture(),targetTexture=gl.createTexture(),framebuffer=gl.createFramebuffer();
   gl.bindTexture(gl.TEXTURE_2D,sourceTexture);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
@@ -80,7 +82,7 @@ export function createWebGLRenderer(canvas) {
       uniform(gl,gradeProgram,'uLift',params.lift??[0,0,0]);
       uniform(gl,gradeProgram,'uGamma',params.gamma??[1,1,1]);
       uniform(gl,gradeProgram,'uGain',params.gain??[1,1,1]);
-      gl.bindVertexArray(gl.createVertexArray());
+      gl.bindVertexArray(vao);
       gl.drawArrays(gl.TRIANGLES,0,3);
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER,framebuffer);
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,null);
@@ -90,7 +92,7 @@ export function createWebGLRenderer(canvas) {
     },
     destroy() {
       gl.deleteTexture(sourceTexture);gl.deleteTexture(targetTexture);gl.deleteFramebuffer(framebuffer);
-      gl.deleteProgram(gradeProgram);gl.deleteProgram(copyProgram);
+      gl.deleteProgram(gradeProgram);gl.deleteVertexArray(vao);
     }
   };
 }
