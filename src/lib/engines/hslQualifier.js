@@ -11,7 +11,7 @@ export function rgbToHsl([r,g,b]) {
   else h=(r-g)/delta+4;
   return [((h*60)+360)%360,s,l];
 }
-const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
+const smooth=(a,b,x)=>{if(b<=a)return x>=b?1:0;const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
 function circularDistance(a,b){const d=Math.abs(a-b)%360;return Math.min(d,360-d);}
 export function hslQualifier(rgb,options={}) {
   const [h,s,l]=rgbToHsl(rgb);
