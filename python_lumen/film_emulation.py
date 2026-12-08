@@ -12,8 +12,11 @@ LOOKS = {
 def film_response(value, toe=0.12, shoulder=0.82, contrast=1.0):
     """Smooth toe/shoulder response; output is normalized display-referred light."""
     x=max(0.0,float(value))
-    shaped=(x/(x+toe))*(1.0+shoulder)/(1.0+shoulder*x)
-    # A positive power curve preserves monotonicity while changing contrast.
+    base=x/(x+max(1e-6,float(toe)))
+    # Normalize the shoulder as a monotonic remap of the toe-compressed value.
+    shoulder_value=max(1e-6,float(shoulder))
+    shaped=base/(base+shoulder_value*(1.0-base))
+    # Match the JavaScript mirror: positive powers preserve monotonicity.
     exponent=1.0/max(1e-6,float(contrast))
     return max(0.0,min(1.0,shaped**exponent))
 
