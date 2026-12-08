@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {parseCube,writeCube,sampleCube} from '../src/lib/engines/lutScopesMirror.js';
+test('identity LUT round-trip',()=>{const data=[];for(let b=0;b<2;b++)for(let g=0;g<2;g++)for(let r=0;r<2;r++)data.push([r,g,b]);const lut=parseCube(writeCube({size:2,data,title:'identity'}));const rgb=sampleCube(lut,.25,.5,.75);assert.ok(Math.abs(rgb[0]-.25)<1e-6&&Math.abs(rgb[1]-.5)<1e-6&&Math.abs(rgb[2]-.75)<1e-6);});
