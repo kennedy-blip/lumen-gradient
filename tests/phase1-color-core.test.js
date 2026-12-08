@@ -95,7 +95,8 @@ test('film response and named recipes are bounded and labelled', () => {
 test('HSL qualifier only shifts selected color zone in the full pipeline', () => {
   const original=[1,0,0];
   const selected=processPixel(original,{toneMap:false,hsl:{hue:0,hueRange:25,feather:8,hueShift:30}});
+  const otherBase=processPixel([0,1,0],{toneMap:false});
   const other=processPixel([0,1,0],{toneMap:false,hsl:{hue:0,hueRange:25,feather:8,hueShift:30}});
-  assert.notDeepEqual(selected,original);
-  assert.deepEqual(other,[0,1,0]);
+  assert.notDeepEqual(selected,processPixel(original,{toneMap:false}));
+  assert.deepEqual(other,otherBase);
 });
