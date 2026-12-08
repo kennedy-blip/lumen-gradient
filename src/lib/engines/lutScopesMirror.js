@@ -31,7 +31,7 @@ export function writeCube(lut) {
 export function sampleCube(lut,r,g,b) {
   const n=lut.size,min=lut.domainMin??[0,0,0],max=lut.domainMax??[1,1,1];
   const c=[r,g,b].map((v,i)=>clamp((v-min[i])/(max[i]-min[i]))*(n-1));
-  const lo=c.map(Math.floor),hi=c.map((v,i)=>Math.min(n-1,v+1)),f=c.map((v,i)=>v-lo[i]);
+  const lo=c.map(Math.floor),hi=c.map((v,i)=>Math.min(n-1,lo[i]+1)),f=c.map((v,i)=>v-lo[i]);
   const at=(x,y,z)=>lut.data[z*n*n+y*n+x];
   const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
   const a=mix(at(lo[0],lo[1],lo[2]),at(hi[0],lo[1],lo[2]),f[0]);
