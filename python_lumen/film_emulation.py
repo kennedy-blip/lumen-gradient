@@ -13,8 +13,9 @@ def film_response(value, toe=0.12, shoulder=0.82, contrast=1.0):
     """Smooth toe/shoulder response; output is normalized display-referred light."""
     x=max(0.0,float(value))
     shaped=(x/(x+toe))*(1.0+shoulder)/(1.0+shoulder*x)
-    pivot=0.18
-    return max(0.0,min(1.0,pivot+(shaped-pivot)*contrast))
+    # A positive power curve preserves monotonicity while changing contrast.
+    exponent=1.0/max(1e-6,float(contrast))
+    return max(0.0,min(1.0,shaped**exponent))
 
 def look_recipe(name):
     """Return a copy of a named procedural recipe, never a claim of exact film stock."""
