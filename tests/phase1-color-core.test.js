@@ -5,6 +5,8 @@ import { xyToCct, whiteBalanceGains, neutralizeGrey } from '../src/lib/engines/w
 import { evaluateCurve, applyRgbCurves } from '../src/lib/engines/curves.js';
 import { bakeCube, parseCube, writeCube, sampleCube, computeVectorscope } from '../src/lib/engines/lutScopesMirror.js';
 import { processPixel } from '../src/lib/engines/hdrPipeline.js';
+import { rgbToHsl, hslQualifier, applyHueShift } from '../src/lib/engines/hslQualifier.js';
+import { filmResponse, lookRecipe } from '../src/lib/engines/filmEmulationMirror.js';
 
 test('sRGB transfer functions round-trip representative values', () => {
   for (const value of [0, 0.01, 0.18, 0.5, 1]) assert.ok(Math.abs(linearToSrgb(srgbToLinear(value))-value)<1e-8);
@@ -72,4 +74,20 @@ test('unified pipeline returns bounded display RGB and applies curves', () => {
   const curved=processPixel([0.4,0.4,0.4],{toneMap:false,curves:{master:[[0,0],[1,0.5]]}});
   assert.ok(neutral.every(v=>v>=0&&v<=1));
   assert.ok(curved.every(v=>v<neutral[0]));
+});
+
+test('HSL conversion and feathered qualifier behave on primary colors', () => {
+  const [redHue,redSat,redLum]=rgbToHsl([1,0,0]);
+  assert.ok(Math.abs(redHue)<1e-8&&redSat===1&&redLum===0.5);
+  assert.ok(hslQualifier([1,0,0],{hue:0,hueRange:25})>0.99);
+  assert.ok(hslQualifier([0,1,0],{hue:0,hueRange:25})<0.01);
+});
+test('hue shift preserves lightness and saturation', () => {
+  const before=rgbToHsl([0.8,0.2,0.1]),after=rgbToHsl(applyHueShift([0.8,0.2,0.1],35));
+  assert.ok(Math.abs(before[1]-after[1])<1e-8&&Math.abs(before[2]-after[2])<1e-8);
+});
+test('film response and named recipes are bounded and labelled', () => {
+  let previous=-1;
+  for(let i=0;i<=100;i++){const v=filmResponse(i/100);assert.ok(v>=previous&&v>=0&&v<=1);previous=v;}
+  assert.match(lookRecipe('amber-hour').provenance,/inspired/);
 });
