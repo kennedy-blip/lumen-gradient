@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { acesFitted, hable, gradeLinearPixel, gradePixel, srgbToLinear, linearToSrgb } from '../src/lib/engines/colorOps.js';
 import { xyToCct, whiteBalanceGains, neutralizeGrey } from '../src/lib/engines/whiteBalance.js';
 import { evaluateCurve, applyRgbCurves } from '../src/lib/engines/curves.js';
+import { bakeCube, parseCube, writeCube, sampleCube, computeVectorscope } from '../src/lib/engines/lutScopesMirror.js';
 
 test('sRGB transfer functions round-trip representative values', () => {
   for (const value of [0, 0.01, 0.18, 0.5, 1]) assert.ok(Math.abs(linearToSrgb(srgbToLinear(value))-value)<1e-8);
@@ -43,4 +44,24 @@ test('monotonic curve interpolates endpoints and stays bounded', () => {
 test('RGB curves can use a shared master curve', () => {
   const out=applyRgbCurves([0.2,0.4,0.8],{master:[[0,0],[1,0.5]]});
   assert.ok(out[0]<0.2&&out[1]<0.4&&out[2]<0.8);
+});
+ 
+test('33-grid identity LUT bake and parse round-trip stays within one 8-bit code value', () => {
+  const baked=bakeCube(rgb=>rgb,33,'Identity');
+  const parsed=parseCube(writeCube(baked));
+  for(const rgb of [[0.13,0.52,0.91],[0.5,0.5,0.5],[1,0,0]]) {
+    const sampled=sampleCube(parsed,...rgb);
+    assert.ok(sampled.every((v,i)=>Math.abs(v-rgb[i])<=1/255));
+  }
+});
+test('cube parser respects declared domain and rejects malformed rows', () => {
+  const data=Array.from({length:8},(_,i)=>[(i&1),((i>>1)&1),((i>>2)&1)]);
+  const parsed=parseCube(writeCube({size:2,data,domainMin:[-1,-1,-1],domainMax:[1,1,1]}));
+  assert.deepEqual(parsed.domainMin,[-1,-1,-1]);
+  assert.throws(()=>parseCube('LUT_3D_SIZE 2\n0 0 0\n'),/exactly size cubed/);
+});
+test('vectorscope maps neutral pixels to the chroma centre', () => {
+  const frame={data:new Uint8ClampedArray([128,128,128,255])};
+  const [point]=computeVectorscope(frame);
+  assert.ok(Math.abs(point[0]-0.5)<0.002&&Math.abs(point[1]-0.5)<0.002);
 });
