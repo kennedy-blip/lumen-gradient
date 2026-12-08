@@ -12,7 +12,7 @@ export function processPixel(rgb, params = {}) {
   if (params.curves) display = applyRgbCurves(display, params.curves);
   if (params.hsl) {
     const mask = hslQualifier(display, params.hsl);
-    display = applyHueShift(display, params.hsl.hueShift ?? 0, mask);
+    if (mask > 0) display = applyHueShift(display, params.hsl.hueShift ?? 0, mask);
   }
   if (params.lut) display = sampleCube(params.lut, ...display);
   return display.map(v=>clamp(v));
