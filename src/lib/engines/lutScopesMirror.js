@@ -66,3 +66,24 @@ export function computeVectorscope(frame,{stride=1}={}) {
   }
   return points;
 }
+
+export function computeWaveform(frame,{columns=128,rows=64}={}) {
+  const width=frame.width||Math.max(1,Math.floor(Math.sqrt(frame.data.length/4)));
+  const height=frame.height||Math.max(1,Math.floor(frame.data.length/4/width));
+  const bins=new Uint32Array(columns*rows);
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+    const i=(y*width+x)*4;
+    const r=frame.data[i]/255,g=frame.data[i+1]/255,b=frame.data[i+2]/255;
+    const luma=0.2126*r+0.7152*g+0.0722*b;
+    const col=Math.min(columns-1,Math.floor(x/width*columns));
+    const row=rows-1-Math.min(rows-1,Math.floor(luma*rows));
+    bins[row*columns+col]++;
+  }
+  const peak=Math.max(1,...bins);
+  return {width:columns,height:rows,data:Array.from(bins,v=>Math.round(v/peak*255))};
+}
+export function computeRgbParade(frame,{bins=64}={}) {
+  const channels=Array.from({length:3},()=>new Uint32Array(bins));
+  for(let i=0;i<frame.data.length;i+=4)for(let c=0;c<3;c++)channels[c][Math.min(bins-1,Math.floor(frame.data[i+c]/256*bins))]++;
+  return channels.map(channel=>{const peak=Math.max(1,...channel);return Array.from(channel,v=>Math.round(v/peak*100));});
+}
