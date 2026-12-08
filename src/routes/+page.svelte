@@ -9,8 +9,8 @@
   if(!canvas||!imageData)return;
   canvas.width=imageData.width;canvas.height=imageData.height;
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
-  const params={exposure,contrast,saturation,whiteBalance:whiteBalanceGains({temperature,tint}),lift:[lift,lift,lift],gamma:[gamma,gamma,gamma],gain:[gain,gain,gain],lut};
-  if(!before&&gpuRenderer?.supported){
+  const params={exposure,contrast,saturation,whiteBalance:whiteBalanceGains({temperature,tint}),lift:[lift,lift,lift],gamma:[gamma,gamma,gamma],gain:[gain,gain,gain],curves:{master:curvePoints},lut};
+  if(!before&&!lut&&curvePoints.length===2&&gpuRenderer?.supported){
    try{
     gpuRenderer.render(imageData,params);
     ctx.drawImage(gpuCanvas,0,0);
