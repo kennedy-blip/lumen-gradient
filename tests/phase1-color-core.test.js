@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { acesFitted, hable, gradeLinearPixel, gradePixel, srgbToLinear, linearToSrgb } from '../src/lib/engines/colorOps.js';
 import { xyToCct, whiteBalanceGains, neutralizeGrey } from '../src/lib/engines/whiteBalance.js';
 import { evaluateCurve, applyRgbCurves } from '../src/lib/engines/curves.js';
-import { bakeCube, parseCube, writeCube, sampleCube, computeVectorscope } from '../src/lib/engines/lutScopesMirror.js';
+import { bakeCube, parseCube, writeCube, sampleCube, computeVectorscope, computeWaveform, computeRgbParade } from '../src/lib/engines/lutScopesMirror.js';
 import { processPixel } from '../src/lib/engines/hdrPipeline.js';
 import { rgbToHsl, hslQualifier, applyHueShift } from '../src/lib/engines/hslQualifier.js';
 import { filmResponse, lookRecipe } from '../src/lib/engines/filmEmulationMirror.js';
@@ -99,4 +99,13 @@ test('HSL qualifier only shifts selected color zone in the full pipeline', () =>
   const other=processPixel([0,1,0],{toneMap:false,hsl:{hue:0,hueRange:25,feather:8,hueShift:30}});
   assert.notDeepEqual(selected,processPixel(original,{toneMap:false}));
   assert.deepEqual(other,otherBase);
+});
+
+test('waveform and RGB parade are computed from source pixels', () => {
+  const frame={width:2,height:1,data:new Uint8ClampedArray([255,0,0,255,0,255,0,255])};
+  const waveform=computeWaveform(frame,{columns:2,rows:8});
+  const parade=computeRgbParade(frame,{bins:8});
+  assert.equal(waveform.data.length,16);
+  assert.equal(parade.length,3);
+  assert.ok(parade.every(channel=>channel.length===8&&channel.some(v=>v>0)));
 });
