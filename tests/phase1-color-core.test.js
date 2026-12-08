@@ -4,6 +4,7 @@ import { acesFitted, hable, gradeLinearPixel, gradePixel, srgbToLinear, linearTo
 import { xyToCct, whiteBalanceGains, neutralizeGrey } from '../src/lib/engines/whiteBalance.js';
 import { evaluateCurve, applyRgbCurves } from '../src/lib/engines/curves.js';
 import { bakeCube, parseCube, writeCube, sampleCube, computeVectorscope } from '../src/lib/engines/lutScopesMirror.js';
+import { processPixel } from '../src/lib/engines/hdrPipeline.js';
 
 test('sRGB transfer functions round-trip representative values', () => {
   for (const value of [0, 0.01, 0.18, 0.5, 1]) assert.ok(Math.abs(linearToSrgb(srgbToLinear(value))-value)<1e-8);
@@ -64,4 +65,11 @@ test('vectorscope maps neutral pixels to the chroma centre', () => {
   const frame={data:new Uint8ClampedArray([128,128,128,255])};
   const [point]=computeVectorscope(frame);
   assert.ok(Math.abs(point[0]-0.5)<0.002&&Math.abs(point[1]-0.5)<0.002);
+});
+
+test('unified pipeline returns bounded display RGB and applies curves', () => {
+  const neutral=processPixel([0.4,0.4,0.4],{toneMap:false});
+  const curved=processPixel([0.4,0.4,0.4],{toneMap:false,curves:{master:[[0,0],[1,0.5]]}});
+  assert.ok(neutral.every(v=>v>=0&&v<=1));
+  assert.ok(curved.every(v=>v<neutral[0]));
 });
