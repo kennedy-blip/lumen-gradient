@@ -15,10 +15,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - run: npm install
       - run: npm test
+      - run: python -m unittest discover -s tests -p 'test_*.py'
       - run: npm run check
       - run: npm run build
       - name: Enforce JavaScript-only source
         run: |
-          if find . -path ./node_modules -prune -o -path ./.git -prune -o -path ./.svelte-kit -prune -o \( -name '*.ts' -o -name '*.tsx' -o -name 'tsconfig.json' \) -print | grep .; then exit 1; fi
+          if find . -path ./node_modules -prune -o -path ./.git -prune -o -path ./.svelte-kit -prune -o \\( -name '*.ts' -o -name '*.tsx' -o -name 'tsconfig.json' \\) -print | grep .; then exit 1; fi
