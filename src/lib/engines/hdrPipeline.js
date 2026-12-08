@@ -1,5 +1,6 @@
 import { clamp, srgbToLinear, linearToSrgb, gradeLinearPixel } from './colorOps.js';
 import { applyRgbCurves } from './curves.js';
+import { hslQualifier, applyHueShift } from './hslQualifier.js';
 import { sampleCube } from './lutScopesMirror.js';
 
 /** Deterministic CPU reference path used by the canvas and export pipeline. */
@@ -7,11 +8,14 @@ export function processPixel(rgb, params = {}) {
   if (!Array.isArray(rgb) || rgb.length !== 3 || !rgb.every(Number.isFinite)) {
     throw new TypeError('processPixel expects three finite sRGB channels');
   }
-  const linear = rgb.map(srgbToLinear);
-  let graded = gradeLinearPixel(linear, params);
-  if (params.curves) graded = applyRgbCurves(graded, params.curves);
-  if (params.lut) graded = sampleCube(params.lut, graded);
-  return graded.map(linearToSrgb).map(v => clamp(v));
+  let display = gradeLinearPixel(rgb.map(srgbToLinear), params).map(linearToSrgb).map(v=>clamp(v));
+  if (params.curves) display = applyRgbCurves(display, params.curves);
+  if (params.hsl) {
+    const mask = hslQualifier(display, params.hsl);
+    display = applyHueShift(display, params.hsl.hueShift ?? 0, mask);
+  }
+  if (params.lut) display = sampleCube(params.lut, ...display);
+  return display.map(v=>clamp(v));
 }
 export function processImageData(imageData, params = {}) {
   const output = new Uint8ClampedArray(imageData.data);
