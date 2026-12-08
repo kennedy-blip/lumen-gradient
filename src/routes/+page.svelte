@@ -1,10 +1,35 @@
 <script>
  import {onMount} from 'svelte';
  import {processPixel} from '$lib/engines/hdrPipeline.js';
+ import {createWebGLRenderer} from '$lib/engines/webglRenderer.js';
  import {whiteBalanceGains} from '$lib/engines/whiteBalance.js';
- import {parseCube,writeCube,sampleCube,computeHistogram} from '$lib/engines/lutScopesMirror.js';
- let canvas,imageData=null,name='Lumen reference frame',exposure=0,contrast=1,saturation=1,temperature=6500,tint=0,lift=0,gamma=1,gain=1,before=false,active='grade',theme='obsidian',message='Reference frame ready',lut=null,histogram=[[],[],[]];
- function render(){if(!canvas||!imageData)return;canvas.width=imageData.width;canvas.height=imageData.height;const ctx=canvas.getContext('2d',{willReadFrequently:true});const frame=new ImageData(new Uint8ClampedArray(imageData.data),imageData.width,imageData.height);if(!before){for(let i=0;i<frame.data.length;i+=4){let c=processPixel([frame.data[i]/255,frame.data[i+1]/255,frame.data[i+2]/255],{exposure,contrast,saturation,whiteBalance:whiteBalanceGains({temperature,tint}),lift:[lift,lift,lift],gamma:[gamma,gamma,gamma],gain:[gain,gain,gain],lut});frame.data[i]=c[0]*255;frame.data[i+1]=c[1]*255;frame.data[i+2]=c[2]*255;}}ctx.putImageData(frame,0,0);histogram=computeHistogram(frame);}
+ import {parseCube,writeCube,computeHistogram} from '$lib/engines/lutScopesMirror.js';
+ let canvas,gpuCanvas=null,gpuRenderer=null,imageData=null,name='Lumen reference frame',exposure=0,contrast=1,saturation=1,temperature=6500,tint=0,lift=0,gamma=1,gain=1,before=false,active='grade',theme='obsidian',message='Reference frame ready',lut=null,histogram=[[],[],[]];
+ function render(){
+  if(!canvas||!imageData)return;
+  canvas.width=imageData.width;canvas.height=imageData.height;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  const params={exposure,contrast,saturation,whiteBalance:whiteBalanceGains({temperature,tint}),lift:[lift,lift,lift],gamma:[gamma,gamma,gamma],gain:[gain,gain,gain],lut};
+  if(!before&&gpuRenderer?.supported){
+   try{
+    gpuRenderer.render(imageData,params);
+    ctx.drawImage(gpuCanvas,0,0);
+    histogram=computeHistogram(ctx.getImageData(0,0,canvas.width,canvas.height));
+    return;
+   }catch(error){
+    message='GPU path unavailable; using CPU reference: '+error.message;
+    gpuRenderer.destroy();gpuRenderer=null;
+   }
+  }
+  const frame=new ImageData(new Uint8ClampedArray(imageData.data),imageData.width,imageData.height);
+  if(!before){
+   for(let i=0;i<frame.data.length;i+=4){
+    const rgb=processPixel([frame.data[i]/255,frame.data[i+1]/255,frame.data[i+2]/255],params);
+    frame.data[i]=rgb[0]*255;frame.data[i+1]=rgb[1]*255;frame.data[i+2]=rgb[2]*255;
+   }
+  }
+  ctx.putImageData(frame,0,0);histogram=computeHistogram(frame);
+ }
  function reference(){const c=document.createElement('canvas');c.width=1200;c.height=760;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,1200,760);g.addColorStop(0,'#d9a16b');g.addColorStop(.5,'#58717a');g.addColorStop(1,'#17272e');x.fillStyle=g;x.fillRect(0,0,1200,760);for(let i=0;i<7;i++){x.fillStyle='hsl('+(i*34+20)+' 42% '+(30+i*5)+'%)';x.fillRect(55+i*160,100+(i%3)*55,115,500-(i%3)*40);}x.fillStyle='#ead7bd';x.beginPath();x.arc(600,310,125,0,Math.PI*2);x.fill();x.fillStyle='#263c43';x.fillRect(475,430,250,330);imageData=x.getImageData(0,0,c.width,c.height);render();}
  function load(img){const c=document.createElement('canvas'),s=Math.min(1,2000/Math.max(img.width,img.height));c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,c.width,c.height);imageData=x.getImageData(0,0,c.width,c.height);render();message='Loaded '+c.width+' × '+c.height+' pixels';}
  function openFile(e){const f=e.currentTarget.files?.[0];if(!f)return;const url=URL.createObjectURL(f),img=new Image();img.onload=()=>{name=f.name;load(img);URL.revokeObjectURL(url);};img.onerror=()=>message='Unsupported image format';img.src=url;}
@@ -12,7 +37,7 @@
  function exportLut(){const size=17,data=[];for(let b=0;b<size;b++)for(let g=0;g<size;g++)for(let r=0;r<size;r++){let c=processPixel([r/16,g/16,b/16],{exposure,contrast,saturation,whiteBalance:whiteBalanceGains({temperature,tint}),lift:[lift,lift,lift],gamma:[gamma,gamma,gamma],gain:[gain,gain,gain],lut});data.push(c);}const text=writeCube({size,data,title:'Lumen Grade'}),u=URL.createObjectURL(new Blob([text],{type:'text/plain'})),a=document.createElement('a');a.href=u;a.download='lumen-grade.cube';a.click();URL.revokeObjectURL(u);message='17-cubed LUT exported';}
  function importLut(e){const f=e.currentTarget.files?.[0];if(!f)return;const reader=new FileReader();reader.onload=()=>{try{lut=parseCube(String(reader.result));render();message='LUT loaded: '+lut.size+' cubed';}catch(err){message=err.message;}};reader.readAsText(f);}
  function reset(){exposure=0;contrast=1;saturation=1;temperature=6500;tint=0;lift=0;gamma=1;gain=1;lut=null;render();}
- onMount(reference);
+ onMount(()=>{gpuCanvas=document.createElement('canvas');try{gpuRenderer=createWebGLRenderer(gpuCanvas);if(!gpuRenderer.supported)gpuRenderer=null;}catch(error){message='WebGL2 unavailable; CPU reference active';gpuRenderer=null;}reference();return()=>gpuRenderer?.destroy();});
 </script>
 <svelte:window on:keydown={(e)=>{if(e.code==='Space'){before=true;render();}}} on:keyup={(e)=>{if(e.code==='Space'){before=false;render();}}}/>
 <div class="studio {theme}"><header><a class="brand" href="/">◉ <b>LUMEN</b><span>/ GRADE</span></a><div class="head-actions"><span class="live">● LOCAL SESSION</span><select bind:value={theme} aria-label="Theme"><option value="obsidian">Obsidian</option><option value="daylight">Daylight</option><option value="safelight">Safelight</option></select><a class="apk" href="/download/apk">Android APK ↗</a></div></header>
