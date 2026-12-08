@@ -1,4 +1,5 @@
 <script>
+ import '../app.css';
  import {onMount,afterUpdate} from 'svelte';
  import {processPixel} from '$lib/engines/hdrPipeline.js';
  import {createWebGLRenderer} from '$lib/engines/webglRenderer.js';
