@@ -33,8 +33,10 @@ class ColorParityTests(unittest.TestCase):
     def test_film_recipe_is_honestly_labelled(self):
         recipe=look_recipe("amber-hour")
         self.assertIn("inspired",recipe["provenance"])
-        values=[film_response(i/100) for i in range(101)]
-        self.assertEqual(values,sorted(values))
+        for toe, shoulder, contrast in ((0.12,0.82,1.0),(0.2,0.65,1.2),(0.08,0.9,0.85)):
+            values=[film_response(i/100,toe=toe,shoulder=shoulder,contrast=contrast) for i in range(101)]
+            self.assertTrue(all(0.0 <= value <= 1.0 for value in values))
+            self.assertEqual(values,sorted(values))
 
 if __name__ == "__main__":
     unittest.main()
