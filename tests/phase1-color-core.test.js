@@ -91,3 +91,11 @@ test('film response and named recipes are bounded and labelled', () => {
   for(let i=0;i<=100;i++){const v=filmResponse(i/100);assert.ok(v>=previous&&v>=0&&v<=1);previous=v;}
   assert.match(lookRecipe('amber-hour').provenance,/inspired/);
 });
+
+test('HSL qualifier only shifts selected color zone in the full pipeline', () => {
+  const original=[1,0,0];
+  const selected=processPixel(original,{toneMap:false,hsl:{hue:0,hueRange:25,feather:8,hueShift:30}});
+  const other=processPixel([0,1,0],{toneMap:false,hsl:{hue:0,hueRange:25,feather:8,hueShift:30}});
+  assert.notDeepEqual(selected,original);
+  assert.deepEqual(other,[0,1,0]);
+});
