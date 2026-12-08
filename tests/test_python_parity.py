@@ -25,7 +25,7 @@ class ColorParityTests(unittest.TestCase):
             for g in range(2):
                 for r in range(2):
                     rows.append(f"{r} {g} {b}")
-        cube=parse_cube('LUT_3D_SIZE 2\\n'+'\\n'.join(rows))
+        cube=parse_cube('LUT_3D_SIZE 2\n'+'\n'.join(rows))
         result=sample_cube(cube,[0.25,0.5,0.75])
         for actual,expected in zip(result,[0.25,0.5,0.75]):
             self.assertAlmostEqual(actual,expected,places=7)
