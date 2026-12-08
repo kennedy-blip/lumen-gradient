@@ -25,4 +25,4 @@ jobs:
       - run: npm run build
       - name: Enforce JavaScript-only source
         run: |
-          if find . -path ./node_modules -prune -o -path ./.git -prune -o -path ./.svelte-kit -prune -o \\( -name '*.ts' -o -name '*.tsx' -o -name 'tsconfig.json' \\) -print | grep .; then exit 1; fi
+          if find . -path ./node_modules -prune -o -path ./.git -prune -o -path ./.svelte-kit -prune -o \( -name '*.ts' -o -name '*.tsx' -o -name 'tsconfig.json' \) -print | grep .; then exit 1; fi
